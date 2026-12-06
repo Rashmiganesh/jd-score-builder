@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JD Scorecard Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 11h14M9 16h9M9 21h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="23" cy="21" r="3.2" fill="#fff"/></svg>
+      <span class="brand-name">JD-to-Scorecard Builder</span>
+    </div>
+    <div class="topbar-right">
+      <div id="aiStatus" class="ai-status" aria-live="polite"></div>
+      <button id="startOver" class="btn btn-ghost btn-sm" type="button">Start over</button>
+    </div>
+  </div>
+</header>
+
+<nav class="stepper-wrap" aria-label="Progress">
+  <div class="wrap">
+    <ol class="stepper" id="stepper">
+      <li class="step-item"><button type="button" class="step-btn" data-step="1"><span class="step-dot">1</span><span class="step-label">Brief</span></button></li>
+      <li class="step-item"><button type="button" class="step-btn" data-step="2"><span class="step-dot">2</span><span class="step-label">Weighted Scorecard</span></button></li>
+      <li class="step-item"><button type="button" class="step-btn" data-step="3"><span class="step-dot">3</span><span class="step-label">Candidate Evaluation</span></button></li>
+    </ol>
+  </div>
+</nav>
+
+<main class="wrap main">
+
+  <!-- STEP 1: BRIEF -->
+  <section id="step1" class="step" aria-labelledby="h1">
+    <div class="page-head">
+      <h1 id="h1" tabindex="-1">Paste the hiring manager brief</h1>
+      <p>A Slack message, a quick email or rough notes are fine. We turn it into a weighted screening scorecard.</p>
+    </div>
+    <div id="banner1" class="banner banner-error" role="alert" hidden></div>
+    <div class="grid-2">
+      <div class="card">
+        <label for="brief" class="field-label">Raw brief</label>
+        <textarea id="brief" class="textarea textarea-lg" spellcheck="true" placeholder="Hey team, quick brief on the Enterprise Sales Lead role. Honestly I need someone who has actually closed big deals, not just run demos. Must have 6+ years in B2B SaaS sales, they need to have consistently hit quota... Nice to have: experience in data or devtools, MEDDICC."></textarea>
+        <div class="field-foot"><span id="briefCount" class="muted">0 words</span><span id="regenNote" class="muted" hidden>Generating again replaces your scorecard edits.</span></div>
+        <div id="busy1" class="busy" hidden><span class="spinner" aria-hidden="true"></span><span class="busy-text"></span><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button></div>
+        <div class="actions" id="actions1">
+          <div class="actions-left">
+            <button id="loadSample" class="btn btn-secondary" type="button">Load Sample Brief</button>
+            <button id="loadSample2" class="btn btn-link" type="button">or try Senior Backend Engineer</button>
+          </div>
+          <button id="generate" class="btn btn-primary" type="button">Generate Scorecard <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <aside class="card card-soft side" aria-label="What you get">
+        <h2 class="side-title">What you get</h2>
+        <ul class="side-list">
+          <li><strong>Must-Haves and Nice-to-Haves</strong> pulled out of the brief, so the recruiter and hiring manager score the same things.</li>
+          <li><strong>A 1 to 5 rubric</strong> for each criterion, written as evidence you can check on a resume.</li>
+          <li><strong>Weights that total 100%.</strong> Rename, re-tier and re-weight before you lock it.</li>
+          <li><strong>Side-by-side candidate scores</strong> with strengths, gaps and a clear recommendation.</li>
+        </ul>
+        <p class="side-note">Scores support the recruiter's judgment. A person makes every hiring decision.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- STEP 2: SCORECARD -->
+  <section id="step2" class="step" aria-labelledby="h2" hidden>
+    <div class="page-head">
+      <h1 id="h2" tabindex="-1">Weighted scorecard</h1>
+      <p>Edit names, move criteria between tiers, and set weights. Lock it when the recruiter and hiring manager agree.</p>
+    </div>
+    <div id="banner2" class="banner banner-error" role="alert" hidden></div>
+    <div id="lockedBanner" class="banner banner-info" hidden>
+      <span>This scorecard is locked. Unlock it to make changes; existing results will be marked out of date.</span>
+      <span class="banner-actions"><button type="button" class="btn btn-secondary btn-sm" id="unlockBtn">Unlock to edit</button></span>
+    </div>
+
+    <div class="card summary-card">
+      <div class="summary-top">
+        <div class="summary-main">
+          <label class="field-label" for="roleTitle">Role</label>
+          <input id="roleTitle" class="title-input" type="text" maxlength="80">
+          <p id="roleSummary" class="muted summary-text"></p>
+        </div>
+        <div class="total-box">
+          <span id="totalBadge" class="badge"></span>
+          <button id="autoBalance" class="btn btn-secondary btn-sm" type="button">Auto-balance to 100%</button>
+        </div>
+      </div>
+      <div id="weightBar" class="weightbar" role="img" aria-label="Weight distribution"></div>
+      <div id="weightLegend" class="weight-legend"></div>
+      <details id="openQs" class="openqs" hidden>
+        <summary><span id="openQsTitle">Confirm with the hiring manager</span></summary>
+        <ul id="openQsList"></ul>
+      </details>
+    </div>
+
+    <details id="jdPanel" class="jd-card" hidden>
+      <summary><span class="jd-title">Role expectations</span><span class="jd-sub">The elevated job description behind this scorecard</span></summary>
+      <div class="jd-body">
+        <p id="jdOverview" class="jd-overview"></p>
+        <div class="jd-cols">
+          <div><h3>What you will own</h3><ul id="jdOwns"></ul></div>
+          <div><h3>Success in 6 to 12 months</h3><ul id="jdSuccess"></ul></div>
+        </div>
+        <p class="jd-note">The must-haves below are drawn from this. Tagged ones were not in the brief; remove any that don't fit.</p>
+      </div>
+    </details>
+
+    <div class="cols">
+      <section class="col" aria-labelledby="mustH">
+        <header class="col-head"><h2 id="mustH">Must-Haves</h2><span id="mustMeta" class="col-meta"></span></header>
+        <div class="col-list" id="listMust" data-tier="must"></div>
+        <button type="button" class="btn btn-dashed" data-add="must">+ Add must-have</button>
+      </section>
+      <section class="col" aria-labelledby="niceH">
+        <header class="col-head"><h2 id="niceH">Nice-to-Haves</h2><span id="niceMeta" class="col-meta"></span></header>
+        <div class="col-list" id="listNice" data-tier="nice"></div>
+        <button type="button" class="btn btn-dashed" data-add="nice">+ Add nice-to-have</button>
+      </section>
+    </div>
+
+    <div class="actionbar">
+      <div class="wrap actionbar-inner">
+        <button id="backTo1" class="btn btn-ghost" type="button">Back to brief</button>
+        <div id="lockHint" class="lock-hint" aria-live="polite"></div>
+        <button id="lockBtn" class="btn btn-primary" type="button">Lock Scorecard <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: CANDIDATES -->
+  <section id="step3" class="step" aria-labelledby="h3" hidden>
+    <div class="page-head">
+      <h1 id="h3" tabindex="-1">Candidate evaluation</h1>
+      <p>Paste one to three resumes. Each is scored 1 to 5 on every criterion from the evidence in the resume.</p>
+    </div>
+    <div id="lockChip" class="lockchip"></div>
+    <div id="banner3" class="banner banner-error" role="alert" hidden></div>
+
+    <div id="inputsWrap">
+      <div id="candGrid" class="cand-grid"></div>
+      <div id="busy3" class="busy busy-card" hidden><span class="spinner" aria-hidden="true"></span><span class="busy-text"></span><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button></div>
+      <div class="actions actions-plain" id="actions3">
+        <div class="actions-left">
+          <button id="loadResumes" class="btn btn-secondary" type="button">Load 3 Sample Resumes</button>
+          <button id="addCand" class="btn btn-ghost" type="button">+ Add candidate</button>
+          <button id="clearCands" class="btn btn-link" type="button">Clear all</button>
+        </div>
+        <button id="evaluate" class="btn btn-primary" type="button">Evaluate Candidates <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div id="candSummary" class="cand-summary" hidden></div>
+    <div id="resultsWrap"></div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="util.js"></script>
+<script src="samples.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
